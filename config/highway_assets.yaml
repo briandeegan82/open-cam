@@ -255,6 +255,8 @@ assets:
 
   # --- Cars (already pbrt-v4 scenes with physically based materials) --------
   # Model axes after import: y up, front of the car towards -x.
+  # roles: paint, glass and tire materials are replaced; trim (exterior metal: grilles, chrome,
+  # bumpers) keeps its metal with a satin finish (build_highway_scene.py, highway_materials.TRIM_ALPHA).
   car_bmw_m6:
     kind: car_pbrt
     title: BMW M6 (pbrt-v4-scenes, from Blend Swap)
@@ -270,7 +272,7 @@ assets:
     length_m: 4.89
     exclude_materials: [floor, mattefloor]
     roles: {paint: [CarPaint], glass: [WindscreenGlass, HeadLightGlass, HeadLightGlass01, LightGlass],
-            tire: [tire, tiresidewall]}
+            tire: [tire, tiresidewall], trim: [grillmetal, shinychrome]}
   car_pontiac_gto:
     kind: car_pbrt
     title: Pontiac GTO 67 (Bitterli rendering resources)
@@ -287,7 +289,7 @@ assets:
     scene_file: car2/scene-v4.pbrt
     length_m: 5.17
     exclude_materials: [Ground]
-    roles: {paint: [CarPaint], glass: [WindowGlass], tire: [BlackRubber]}
+    roles: {paint: [CarPaint], glass: [WindowGlass], tire: [BlackRubber], trim: [Chrome, Steel]}
   car_vintage:
     kind: car_pbrt
     title: Old vintage car (Bitterli rendering resources)
@@ -305,7 +307,7 @@ assets:
     length_m: 4.2
     exclude_materials: [Ground]
     exclude_meshes: [models/Mesh027.ply]
-    roles: {paint: [CarPaint], glass: [WindowGlass], tire: [DarkRubber]}
+    roles: {paint: [CarPaint], glass: [WindowGlass], tire: [DarkRubber], trim: [Chrome, RoughSteel]}
 
   # --- Vegetation (Poly Haven glTF, converted to PLY + pbrt) ----------------
   veg_island_tree_02:

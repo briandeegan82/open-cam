@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Driving-scene figure renders (pbrt-v4 spectral film, path tracer, builder defaults; the SWIR panel uses the 900-1600 nm film passband).
-# The day panels are unbiased. The night panel has the builder's night default --lamp-regularize 0.1 (biased, docs/HIGHWAY_SCENES.md)
-# and is rendered as NIGHT_SEEDS independent renders of SPP_NIGHT / NIGHT_SEEDS samples, merged with tools/merge_seeds.py
+# All panels use the unbiased path tracer (no lamp regularization by default since the car trim fix, docs/HIGHWAY_SCENES.md).
+# The night panel is rendered as NIGHT_SEEDS independent renders of SPP_NIGHT / NIGHT_SEEDS samples, merged with tools/merge_seeds.py
 # (speckle becomes a local glow, the image total is kept; docs/DENOISING.md). NIGHT_SEEDS=1 gives the single plain render.
 # Writes paper/ei2027/build/driving/<name>/highway_spectral.exr + manifest. Run from the repo root.
 # The wet renders are also denoised with Open Image Denoise (docs/DENOISING.md; venv/bin/python tools/fetch_oidn.py)

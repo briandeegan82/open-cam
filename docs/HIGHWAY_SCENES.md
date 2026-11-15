@@ -145,16 +145,18 @@ camera → road → glossy car part → headlamp. The headlamp is a point light,
 on the clear coat (alpha 0.03) is found only when the ray reflected by the road lands on it. With a
 depth-1 render the lower half of the frame has 0.8 outlier pixels per render, with one bounce 29, and
 skipping the goniometric lamps at the second vertex leaves 2 (480x270, 256 spp, 4 seeds, measured with
-patch 0034's rule on; an outlier is a pixel above 3x its median over the seeds).
+patch 0034's rule on; an outlier is a pixel above 3x its median over the seeds). The glossy car part
+turned out to be mostly the cars' near-mirror trim metal, not the paint ("Car trim metal" below).
 
 `Integrator "float lampregularize" [alpha]` (path and volpath; 0 = off, pbrt's default) evaluates the
 BSDF toward a delta light with its glossy lobes roughened to at least that GGX alpha, after the first
 non-specular bounce only. The BSDF itself is not changed, so directly seen surfaces and the sampled
 directions stay sharp. Layered materials roughen only the lobe their top interface reflects directly
 (`LayeredBxDF::fRegularizedInterface`), so the body under the coat keeps its brightness. Lobes that are
-already rougher are left alone: the wet film (alpha 0.195) is not touched at 0.1. `build_highway_scene.py`
-writes 0.1 at dusk and night and nothing by day; `--lamp-regularize 0` gives the unbiased render. The
-other builders do not write it. `guidedpath` does not have it.
+already rougher are left alone: the wet film (alpha 0.195) is not touched at 0.1. It is opt-in
+(`--lamp-regularize 0.1`): `build_highway_scene.py` wrote 0.1 at dusk and night until the car trim fix
+below, which took away most of what it blurred. The other builders do not write it. `guidedpath` does
+not have it.
 
 It is biased: the lamp's highlight on the paint is blurred, and so is its reflection in the road.
 Night wet highway, 480x270. Road behind the lead car (x 205-290, y 168-215), 4096 spp, 4 seeds, mean ±
@@ -164,7 +166,7 @@ brightest 0.5 % of pixels excluded:
 | | road behind the lead car | per-pixel variance there | outlier pixels per render | whole frame | tiles |
 |---|---:|---:|---:|---:|---|
 | off (unbiased) | 50.37 ± 0.03 | 25.5 | 79 | 1 | |
-| 0.1 (night default) | 48.11 ± 0.02 (-4.5 %) | 7.1 | 37 | 0.992 | 0.91-1.05 on the road at the lead car, 1.00 elsewhere |
+| 0.1 (night default until the trim fix) | 48.11 ± 0.02 (-4.5 %) | 7.1 | 37 | 0.992 | 0.91-1.05 on the road at the lead car, 1.00 elsewhere |
 | 0.2 | 46.34 ± 0.01 (-8.0 %) | 3.1 | 14.5 | | |
 | patch 0034 as first committed | 46.97 ± 0.00 (-6.7 %) | 6.7 | 28 | 0.984 | 0.87-1.04 at the lead car, 0.92-0.98 on the trees and verges |
 
@@ -195,6 +197,45 @@ at alpha 0.1. The 41 % with matte cars is the wet road's glossy reflection of th
 car rear, which more samples or path guiding (`--guiding`, [PATH_GUIDING.md](PATH_GUIDING.md)) reduce. Alpha 0.03 still gives a sharp
 highlight (orange peel on a real clear coat blurs it further) and is about 2.4x less noisy than
 0.008. Car highlights are a little wider and dimmer at their peak in every scene, day and night.
+
+### Car trim metal
+
+With the paint at alpha 0.03, most of the night speckle behind a lead car came from its exterior
+metal, not the paint. The imported car assets make grilles and chrome near mirrors: the BMW's lower
+grille (`grillmetal`) is aluminium at alpha 0.03 and its chrome (`shinychrome`) 0.1; the Pontiac's
+`Chrome` is 0.1 and its `Steel` a perfect mirror (0.03 after `_sanitize_car_material`); the vintage
+car's `Chrome` is 0.01. The ego low beams in such a metal, seen in the wet road, are a second-bounce
+path (camera -> road -> metal -> headlamp) that the path tracer finds only through rare, very bright
+samples. They carry the LED headlamp spectrum, and the four wavelengths of one sample weight them
+unevenly, which colours the dots.
+
+The `trim` role in `config/highway_assets.yaml` lists these materials. `build_highway_scene.py` keeps
+their metal and raises the GGX alpha to at least 0.3, a satin finish (`highway_materials.TRIM_ALPHA`).
+
+Found on the road behind the lead car (crop renders, 256 spp, 8 seeds): a depth-1 render has no
+outliers and depth 2 all of them; removing the lead car removes them; of the car's material groups
+made invisible in turn, only the metals matter (paint, glass, rubber, tyres, lamp housings, rim and
+rear reflectors do not). Light from the tail lamps is most of the red there, but its second bounce is
+about 2.5 % of the light and not a source of outliers. Night wet highway, 480x270, 256 spp, 4 seeds:
+
+| | outliers per render, road | of which behind the lead car | median per-pixel variance | road behind the lead car |
+|---|---:|---:|---:|---:|
+| asset metals, unbiased | 79 | 38 | 0.035 | 50.27 ± 0.21 |
+| trim alpha 0.3, unbiased | 20 | 8 | 0.036 | 46.53 ± 0.07 |
+| asset metals, lamp regularization 0.1 | 37.5 | 16 | 0.036 | 48.05 ± 0.04 |
+| trim alpha 0.3, lamp regularization 0.1 | 8 | 1 | 0.037 | 45.65 ± 0.03 |
+
+The road behind the lead car is 7.4 % darker with satin trim: a mirror grille concentrates the
+headlamp's reflection there, a satin one spreads it. That is the scene changing, not a bias. Lamp
+regularization's bias there drops from -4.5 % to -1.9 % (up to -39 % in a patch under the car), since
+most of what it blurred was the metal. The typical pixel's noise (light selection) is unchanged.
+
+With the trim fixed, lamp regularization no longer pays for its bias once seeds are merged
+(`tools/merge_seeds.py`, [DENOISING.md](DENOISING.md)), so the builder no longer writes it. Error of
+the merged render against an unbiased reference of 12 seeds (3072 spp), as `tools/seed_sweep.py`
+(noise of the reference subtracted): unbiased 0.0060 with 4 seeds and 0.0036 with 8, lamp
+regularization 0.0062 and 0.0043. A single unmerged render has more speckle unbiased (20 outlier
+pixels against 8).
 
 ### Pixel sampler (`--sampler`)
 

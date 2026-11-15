@@ -348,7 +348,8 @@ def car_include(info: dict, raw_dir: Path, out_dir: Path, inst: str, paint_spd: 
                 '    "float roughness" [0.45]',
             ]
         else:
-            body_lines = _sanitize_car_material(body.splitlines())
+            floor = hmat.TRIM_ALPHA if role == "trim" else hmat.PAINT_ALPHA
+            body_lines = _sanitize_car_material(body.splitlines(), floor)
             for i, ln in enumerate(body_lines):
                 if '"string materials"' in ln:
                     for other in info["materials"]:
@@ -746,12 +747,13 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument(
         "--lamp-regularize",
         type=float,
-        default=None,
+        default=0.0,
         metavar="ALPHA",
         help='pbrt "lampregularize" (patch 0036): after the first non-specular bounce, point lamps are evaluated '
-        "against glossy lobes roughened to this GGX alpha, which removes most of the speckle that headlamp "
-        "highlights on car paint leave in a wet road. Biased (the highlight is blurred; docs/HIGHWAY_SCENES.md). "
-        "Default: 0.1 at dusk and night, 0 (off, unbiased) by day; not used with --guiding.",
+        "against glossy lobes roughened to this GGX alpha, which removes much of the speckle that headlamp "
+        "highlights on car paint and trim leave in a wet road. Biased (the highlight is blurred; "
+        "docs/HIGHWAY_SCENES.md). Default 0 (off, unbiased); for clean night figures merge several seeds "
+        "(tools/merge_seeds.py) instead. Not used with --guiding.",
     )
     ap.add_argument(
         "--guiding",
@@ -925,8 +927,6 @@ def main(argv: list[str] | None = None) -> None:  # noqa: C901 (linear scene ass
         else:
             print(f"warning: --guiding ignored: this scene needs {integrator} (participating media)", file=sys.stderr)
     lamp_regularize = args.lamp_regularize
-    if lamp_regularize is None:
-        lamp_regularize = 0.1 if args.time_of_day != "day" else 0.0
     if not 0.0 <= lamp_regularize <= 1.0:
         raise SystemExit("--lamp-regularize must be in [0, 1]")
     if integrator == "guidedpath":

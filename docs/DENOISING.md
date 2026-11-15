@@ -102,6 +102,19 @@ relative error over four colour bands, lamp pixels excluded):
 | `--lamp-regularize 0.1` | 0.045 | 0.035 | 1.00000 | 48.05 → 48.06 |
 | `--lamp-regularize 0` | 0.263 | 0.090 | 1.00000 | 50.55 → 50.55 |
 
+These are with the imported cars' near-mirror grilles and chrome. With the satin `trim` role
+(docs/HIGHWAY_SCENES.md, "Car trim metal"), measured as `tools/seed_sweep.py` (normalized squared error
+over four bands, lamps excluded, the reference's own noise subtracted; not the same figure as the table
+above), against an unbiased 12-seed reference (3072 spp):
+
+| four renders of 256 spp | plain average | merged |
+|---|---:|---:|
+| `--lamp-regularize 0` (default) | 0.0169 | 0.0060 |
+| `--lamp-regularize 0.1` | – | 0.0062 |
+
+With the trim fixed, merged unbiased renders are as clean as merged lamp-regularized ones and carry
+no bias, so the builder no longer writes lamp regularization.
+
 A stricter cap (`--ratio 2 --sigma 3`) looks cleaner but starts to move ordinary noise and the edges of
 lamps (error 0.185 on the first row). Like the denoiser, this is for figures: the merged image's noise is
 correlated between neighbouring pixels, so it is not a render to measure noise or texture on.

@@ -358,11 +358,11 @@ def test_regularize_is_opt_in(tmp_path):
         assert ('"bool regularize" true' in scene) == bool(a)
 
 
-def test_lamp_regularize_defaults_to_night_only(tmp_path):
+def test_lamp_regularize_is_opt_in(tmp_path):
     cases = (
         ("day", (), None),
-        ("night", ("--time-of-day", "night"), "0.1"),
-        ("night_off", ("--time-of-day", "night", "--lamp-regularize", "0"), None),
+        ("night", ("--time-of-day", "night"), None),
+        ("night_on", ("--time-of-day", "night", "--lamp-regularize", "0.1"), "0.1"),
         ("day_on", ("--lamp-regularize", "0.2"), "0.2"),
         ("guided", ("--time-of-day", "night", "--guiding"), None),
     )
@@ -480,6 +480,35 @@ def test_car_instancing_shares_only_shapes_whose_materials_match():
         assert "body.ply" in body and "trim.ply" in body and "glass.ply" not in body
         assert body.index("ObjectInstance") < body.index("Scale")  # the object carries its own transform
     assert out["car02"] == bodies["car02"]
+
+
+def test_car_trim_role_gives_metal_a_satin_finish():
+    metal = '"string type" [ "conductor" ]\n"spectrum eta" [ "metal-Al-eta" ]\n"spectrum k" [ "metal-Al-k" ]\n'
+    info = {
+        "materials": {
+            "Grille": metal + '"float roughness" [ 0.0009 ]',  # remapped: alpha 0.03
+            "Chrome": metal + '"float uroughness" [ 0.1 ]\n"float vroughness" [ 0.1 ]\n"bool remaproughness" [ false ]',
+            "Other": metal + '"float roughness" [ 0.0009 ]',
+        },
+        "shapes": [],
+        "bbox_min": [-1, 0, -1],
+        "bbox_max": [1, 1, 1],
+        "roles": {"trim": ["Grille", "Chrome"]},
+    }
+    text = "\n".join(hw.car_include(info, Path("."), Path("."), "car00", "spd/x.spd", 2.0))
+
+    def block(name: str) -> str:
+        return text.split(f'MakeNamedMaterial "car00:{name}"')[1].split("MakeNamedMaterial")[0]
+
+    assert "metal-Al-eta" in block("Grille") and f'"float roughness" [ {hw.hmat.TRIM_ALPHA**2:g} ]' in block("Grille")
+    assert block("Chrome").count(f"[ {hw.hmat.TRIM_ALPHA:g} ]") == 2
+    assert '"float roughness" [ 0.0009 ]' in block("Other")  # not trim: the paint-level floor only
+    roles = yaml.safe_load((REPO / "config" / "highway_assets.yaml").read_text())["assets"]
+    assert {a: roles[a]["roles"]["trim"] for a in ("car_bmw_m6", "car_pontiac_gto", "car_vintage")} == {
+        "car_bmw_m6": ["grillmetal", "shinychrome"],
+        "car_pontiac_gto": ["Chrome", "Steel"],
+        "car_vintage": ["Chrome", "RoughSteel"],
+    }
 
 
 def test_car_instancing_leaves_single_cars_alone():

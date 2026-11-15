@@ -80,6 +80,11 @@ RGL_MATERIALS = {
 #: 0.008; 0.03 keeps a sharp highlight (orange peel blurs a real one) and cuts the night wet-road
 #: noise from headlamp highlights about 2.4x (docs/HIGHWAY_SCENES.md, "Car paint roughness").
 PAINT_ALPHA = 0.03
+#: GGX alpha floor of exterior car metal (the "trim" role: grilles, chrome, bumpers). The imported
+#: assets make them near mirrors (BMW lower grille alpha 0.03); at night the ego low beams in such
+#: a metal, seen in the wet road, were most of the speckle behind a lead car. Satin 0.3 cut it 5x
+#: (docs/HIGHWAY_SCENES.md, "Car trim metal").
+TRIM_ALPHA = 0.3
 #: Analytic paint colour (highway_spectra.CAR_PAINTS) -> RGL material. Colours without a
 #: measured counterpart (black, gray) keep the analytic coated-diffuse basecoat. White and
 #: red are vinyl wrap films, not paints (no measured solid white/red car paint in RGL).

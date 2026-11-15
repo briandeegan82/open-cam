@@ -3,7 +3,7 @@
 Variants of one night wet highway scene (480x270, ``--lamp-regularize 0``), all with the same samples per pixel:
 
 * ``path``          : unbiased path tracer, point (goniometric) headlamps: the reference estimator
-* ``path_lampreg``  : ``"float lampregularize" [0.1]`` (the builder's night default; biased)
+* ``path_lampreg``  : ``"float lampregularize" [0.1]`` (the builder's night default until the car trim fix; biased)
 * ``bdpt``          : bidirectional path tracer (unbiased)
 * ``mlt``           : pbrt's Metropolis light transport (PSSMLT over bdpt), ``MLT_MUTATIONS`` mutations per pixel
   (about the path tracer's render time at 256 spp; MLT ignores the sample count)
