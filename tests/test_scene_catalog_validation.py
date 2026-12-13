@@ -532,7 +532,7 @@ def test_req09_builder_help_cross_check(family: str, file: str) -> None:
     """One example per family: every flag in the example appears in that builder's --help."""
     import scene_catalog
 
-    builder_path = TOOLS / scene_catalog.FAMILY_BUILDERS[family]
+    builder_path = REPO / scene_catalog.FAMILY_BUILDERS[family]
     r = subprocess.run(
         [sys.executable, str(builder_path), "--help"],
         capture_output=True,
@@ -553,5 +553,5 @@ def test_req09_builder_help_cross_check(family: str, file: str) -> None:
             if arg.startswith("--"):
                 flag_name = arg.lstrip("-")
                 assert flag_name in allowed, (
-                    f"family '{family}': flag --{flag_name} not found in {builder_path.split('/')[-1]} --help output"
+                    f"family '{family}': flag --{flag_name} not found in {builder_path.name} --help output"
                 )
