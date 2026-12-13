@@ -1,0 +1,14 @@
+schema_version: 1
+# Through-focus study lens, geometric only (arm B).
+# wide_22mm.dat (Nakamura), stop 8.708 mm traces to f/2.80 (see compact_wide_f28.yaml).
+# Film: pbrt default 35 mm diagonal; the protocol renders crop windows at a resolution
+# giving 3.0 um film pixels (hypot(xres, yres) = 35 mm / 3.0 um ~= 11667, e.g. 9711 x 6474).
+lens:
+  camera: realistic
+  realistic_lensfile: config/lenses/wide_22mm.dat
+  realistic_aperture_diameter_mm: 8.708   # traced f/2.80
+  realistic_focus_distance: 4.0           # nominal (target plane); swept per run
+  focal_length_mm: 22.0
+  dispersion_split: true                  # every wavelength traced: longitudinal CA per channel
+  post_psf:
+    enabled: false

@@ -1,0 +1,21 @@
+schema_version: 1
+# Through-focus study lens, geometric + diffraction (arm A), stopped down to f/5.6.
+# Same optics as study_tf_wide22_f56_geometric.yaml plus the aberration-free diffraction
+# PSF of the traced, vignetted pupil (tools/lens_diffraction_psf.py), so
+# MTF_system = MTF_pbrt_geometric x MTF_diffraction (docs/LENS_MODELS.txt "Diffraction").
+lens:
+  camera: realistic
+  realistic_lensfile: config/lenses/wide_22mm.dat
+  realistic_aperture_diameter_mm: 4.230   # traced f/5.60
+  realistic_focus_distance: 4.0           # nominal (target plane); swept per run
+  focal_length_mm: 22.0
+  dispersion_split: true
+  post_psf:
+    enabled: true
+    mode: lens_diffraction
+    lens_diffraction:
+      combine: diffraction_only
+      pixel_pitch_um: 3.0                 # must equal the rendered film pitch
+      tile_grid: [9, 7]
+      pupil_samples: 97
+      pupil_amplitude: radiometric

@@ -1,0 +1,36 @@
+# Delta from config/sensor_models/default.yaml — only overrides are listed.
+# Through-focus study sensor: 3.0 um RGGB, no OLPF, no crosstalk, no fixed-pattern
+# noise, no analytic shading (pbrt traces vignetting), 100 % fill factor so the pixel
+# aperture MTF is a known sinc.
+schema_version: 1
+sensor:
+  pixel_pitch_um: 3.0
+  f_number: 2.8
+  fill_factor: 1.0
+  olpf:
+    enabled: false
+noise:
+  emva:
+    prnu_std_fraction: 0.0
+    dsnu_std_e: 0.0
+  adc:
+    bit_depth: 12
+    full_well_e: 10000
+cfa:
+  enabled: true
+  pattern: RGGB
+  spatial_crosstalk:
+    enabled: false
+sensor_forward:
+  model:
+    cosine_shading: false
+    vignetting_cos4: false
+validation:
+  datasheet:
+    enabled: false
+source:
+  calibration_tier: research
+  notes: Through-focus fidelity study sensor (3.0 um RGGB, no OLPF).
+model:
+  name: study_tf_3um
+  display_name: Through-focus study 3.0 um RGGB

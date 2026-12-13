@@ -1,0 +1,12 @@
+schema_version: 1
+model:
+  name: study_tf_wide22_f56_B
+  display_name: Through-focus fidelity B, f/5.6 (geometric only)
+lens_model: study_tf_wide22_f56_geometric
+sensor_model: study_tf_3um
+source:
+  calibration_tier: research
+  notes: >-
+    Through-focus fidelity study, arm B. pbrt traced geometric optics only (no
+    diffraction PSF). Identical to arm A in every other respect, including the pbrt
+    render, so A-B differences isolate the diffraction term.

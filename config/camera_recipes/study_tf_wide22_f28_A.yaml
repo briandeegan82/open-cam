@@ -1,0 +1,13 @@
+schema_version: 1
+model:
+  name: study_tf_wide22_f28_A
+  display_name: Through-focus fidelity A (geometric + diffraction)
+lens_model: study_tf_wide22_f28_diffraction
+sensor_model: study_tf_3um
+source:
+  calibration_tier: research
+  notes: >-
+    Through-focus fidelity study, arm A. pbrt traced geometric defocus/aberrations plus
+    the traced-pupil diffraction PSF (combine: diffraction_only). Shares its pbrt renders
+    with arm B (post_psf does not change the render); only the post-render PSF differs.
+    realistic_focus_distance is swept per run by the protocol.

@@ -1,0 +1,35 @@
+# Epics within this initiative.
+
+[[epic]]
+id = 1
+slug = "epic-permutations"
+title = "Catalog Schema & Permutations Spec"
+description = "Design the YAML catalog manifest structure and produce an example manifest for highway scenes covering 20+ distinct lighting/weather/composition combos."
+
+[[epic]]
+id = 2
+slug = "epic-driver"
+title = "Scene Catalog CLI Driver"
+description = "Build the CLI driver that reads the YAML catalog, iterates over scene entries, dispatches the correct builder (highway, urban, garage, tunnel, rural, cabin), calls pbrt to render each scene, and writes a per-scene output directory with EXR + metadata manifest. Must support dry-run, batch sizing, and failure retry."
+after = ["1"]
+
+[[epic]]
+id = 3
+slug = "epic-output-layout"
+title = "Output Layout & Manifest Convention"
+description = "Define and enforce the per-scene output directory layout, EXR + metadata naming, and the top-level catalog manifest with render metadata."
+after = ["1"]
+
+[[epic]]
+id = 4
+slug = "epic-render-scheduling"
+title = "Render Scheduling"
+description = "Implement concurrent pbrt rendering with per-scene scheduling, retry policy, and job-file support for cluster dispatch."
+after = ["1"]
+
+[[epic]]
+id = 5
+slug = "epic-scene-permutations"
+title = "Scene Permutation Matrix"
+description = "Generate the full permutation matrix across sky, time-of-day, weather, road surface, vegetation, and traffic configs for highway, urban, garage/tunnel, rural, and cabin families."
+after = ["1"]
