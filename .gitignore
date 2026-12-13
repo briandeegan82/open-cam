@@ -25,3 +25,7 @@ node_modules/
 # Open Cam Studio frontend sources (the bare src/ rule above is for build trees)
 !gui/studio_web/src/
 third_party/openpgl/
+.bmad-loop/runs/
+.bmad-loop/cache/
+.bmad-loop/policy.toml
+_bmad/render/
