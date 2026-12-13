@@ -1,0 +1,8 @@
+schema_version: 1
+
+scenes:
+  unknown_fam:
+    family: cabin
+    args:
+      --sky
+      analytic

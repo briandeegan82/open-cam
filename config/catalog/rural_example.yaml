@@ -1,0 +1,15 @@
+schema_version: 1
+scenes:
+  rural_night_rainy:
+    family: rural
+    args:
+      --time-of-day
+      night
+      --ego-beam
+      high
+      --oncoming
+      car
+      --oncoming-beam
+      high
+      --road-wetness
+      wet

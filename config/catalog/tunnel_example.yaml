@@ -1,0 +1,15 @@
+schema_version: 1
+scenes:
+  tunnel_outside_in:
+    family: tunnel
+    args:
+      --view
+      outside_in
+      --sun-elevation
+      "30"
+      --l20
+      "2.0"
+      --lamp
+      led_4000k
+      --camera
+      realistic

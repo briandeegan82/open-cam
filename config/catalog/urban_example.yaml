@@ -1,0 +1,15 @@
+schema_version: 1
+scenes:
+  urban_signal_red:
+    family: urban
+    args:
+      --facade-style
+      kits
+      --signal-state
+      red
+      --road-wetness
+      wet
+      --vru
+      pedestrian
+      --vru-distance-m
+      "15"

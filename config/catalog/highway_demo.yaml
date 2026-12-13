@@ -1,0 +1,85 @@
+schema_version: 1
+
+scenes:
+  day_clear:
+    family: highway
+    args:
+      --sky
+      analytic
+      --sun-elevation
+      "45"
+    traffic:
+      - default
+      - none
+    focus-distances:
+      - 5
+      - 25
+      - 1000
+  day_cloudy:
+    family: highway
+    args:
+      --sky
+      kloofendal_43d_clear
+      --sun-elevation
+      "45"
+    traffic:
+      - default
+      - none
+    focus-distances:
+      - 5
+      - 25
+      - 1000
+  dusk_clear:
+    family: highway
+    args:
+      --time-of-day
+      dusk
+      --sun-elevation
+      "-2"
+    traffic:
+      - default
+      - none
+    focus-distances:
+      - 5
+      - 25
+      - 1000
+  night_dry:
+    family: highway
+    args:
+      --time-of-day
+      night
+    traffic:
+      - default
+      - none
+    focus-distances:
+      - 5
+      - 25
+      - 1000
+  night_wet:
+    family: highway
+    args:
+      --time-of-day
+      night
+      --road-wetness
+      wet
+    traffic:
+      - default
+      - none
+    focus-distances:
+      - 5
+      - 25
+      - 1000
+  night_snow:
+    family: highway
+    args:
+      --time-of-day
+      night
+      --snow
+      packed
+    traffic:
+      - default
+      - none
+    focus-distances:
+      - 5
+      - 25
+      - 1000

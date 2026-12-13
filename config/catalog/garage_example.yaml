@@ -1,0 +1,14 @@
+schema_version: 1
+scenes:
+  garage_front_led:
+    family: garage
+    args:
+      --view
+      front
+      --lighting
+      led
+      --occupancy
+      "0.7"
+      --exo-body
+      --exposure-s
+      "0.033"

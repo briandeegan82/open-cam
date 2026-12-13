@@ -1,0 +1,11 @@
+schema_version: 1
+scenes:
+  garage_snow_bad:
+    family: garage
+    args:
+      - --view
+      - front
+      - --snow
+      - packed
+      - --lighting
+      - led
