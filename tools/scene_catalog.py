@@ -331,6 +331,41 @@ def expand_catalog(data: dict) -> tuple[list[str], list[str]]:
     return commands, duplicates
 
 
+def expand_scenes(data: dict) -> list[tuple[str, str, list[str]]]:
+    """Expand a validated catalog into (expanded_name, family, builder_args) triples.
+
+    Same expansion as ``expand_catalog`` (name suffixing plus focus-distance args) but
+    returns structured per-scene data instead of display command strings; catalog
+    drivers build their builder argv from this, never from the rendered strings.
+    """
+    scenes = data.get(KNOWN_TOP_KEY, {})
+    if not isinstance(scenes, dict):
+        return []
+    out: list[tuple[str, str, list[str]]] = []
+    for scene_name, entry_raw in scenes.items():
+        if not isinstance(entry_raw, dict):
+            continue
+        family = entry_raw.get("family", "highway")  # same default as expand_catalog
+        for exp_name, exp_args in _expand_entry(scene_name, entry_raw):
+            out.append((exp_name, family, exp_args))
+    return out
+
+
+def duplicate_expanded_names(data: dict) -> list[str]:
+    """Return the duplicated expanded scene names, in order of first repetition.
+
+    Two entries (or two expansions of one entry) clash when they produce the same
+    expanded name; a driver aborts before building anything when this is non-empty.
+    """
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for name, _family, _args in expand_scenes(data):
+        if name in seen and name not in duplicates:
+            duplicates.append(name)
+        seen.add(name)
+    return duplicates
+
+
 def main(argv: list[str] | None = None) -> None:
     if not argv:
         argv = sys.argv[1:]

@@ -23,3 +23,6 @@ ignore = ["E501", "UP031", "SIM108", "B905"]
 [tool.ruff.lint.per-file-ignores]
 # Scripts insert tools/ on sys.path before importing sibling modules.
 "tools/*.py" = ["E402"]
+# bmad-loop skill scripts are vendored third-party files; their lint findings are not ours to fix.
+".agents/**" = ["I001", "SIM"]
+"_bmad/**" = ["I001", "SIM"]
