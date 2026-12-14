@@ -1,0 +1,21 @@
+schema_version: 1
+# E02-REQ-10 support: one minimal valid scene per family, flags every real builder
+# accepts (--allow-missing-assets so the builder runs without a fetched asset set).
+# The driver's foreign-flag pre-check rejects a foreign flag here before any
+# build/render subprocess runs (naming scene + flag).
+scenes:
+  highway_day:
+    family: highway
+    args: ["--sky", "analytic", "--sun-elevation", "45", "--traffic", "none", "--allow-missing-assets"]
+  urban_night:
+    family: urban
+    args: ["--facade-style", "kits", "--signal-state", "red", "--camera", "realistic", "--allow-missing-assets"]
+  rural_night:
+    family: rural
+    args: ["--time-of-day", "night", "--seed", "7", "--allow-missing-assets"]
+  garage_led:
+    family: garage
+    args: ["--view", "front", "--lighting", "led", "--exposure-s", "0.033", "--allow-missing-assets"]
+  tunnel_led:
+    family: tunnel
+    args: ["--view", "outside_in", "--lamp", "led_4000k", "--camera", "realistic"]
