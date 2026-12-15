@@ -22,6 +22,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,7 @@ def _write_catalog(tmp_path: Path, name: str, scenes: dict) -> Path:
 
 def _write_pipeline(tmp_path: Path, pbrt: str) -> Path:
     path = tmp_path / "pipeline.yaml"
+    tmp_path.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump({"paths": {"pbrt": pbrt}, "render": {"pbrt_args": []}}, sort_keys=False))
     return path
 
@@ -502,6 +504,25 @@ def _timeout_stub_body(pidfile: str, marker: str) -> str:
     )
 
 
+def test_batch_one_never_exceeds_one_concurrent_pbrt_process(tmp_path: Path) -> None:
+    """E04-REQ-01 failure: --batch 1 → never more than ONE pbrt process at any moment,
+    observed by process counting inside the fake pbrt (locked live-PID set)."""
+    from catgen.driver import run_catalog
+
+    pidfile, countfile = tmp_path / "live_pids", tmp_path / "observed.txt"
+    stub = _counting_stub(tmp_path, pidfile, countfile, hold_s=0.3)
+    pipeline = _write_pipeline(tmp_path, str(stub))
+    catalog = _write_catalog(
+        tmp_path, "five.yaml", {f"s{i}": {"family": "tunnel", "args": ["--view", "outside_in"]} for i in range(5)}
+    )
+    manifest = run_catalog(catalog, tmp_path / "out", pipeline_cfg=pipeline, batch=1)
+    assert len(manifest["entries"]) == 5
+    assert all(e["state"] == "ok" for e in manifest["entries"].values())
+    observed = [int(line) for line in countfile.read_text().split()]
+    assert len(observed) == 5, f"expected one pbrt invocation per scene, got {len(observed)}"
+    assert max(observed) == 1, f"--batch 1 let {max(observed)} pbrt processes overlap"
+
+
 def test_timeout_kills_slow_render_and_records_reason(tmp_path: Path) -> None:
     """E02-REQ-08: a 1-second timeout kills the scene's pbrt process (the fake pbrt's
     marker — written only after its 60-second sleep — is never reached); the recorded
@@ -526,10 +547,10 @@ def test_timeout_kills_slow_render_and_records_reason(tmp_path: Path) -> None:
         with pytest.raises(SystemExit):
             run_catalog(catalog, tmp_path / "out", pipeline_cfg=pipeline, timeout=1.0)
         entries = json.loads((tmp_path / "out" / "manifest.json").read_text())["entries"]
-        assert entries["s"]["state"] == "render_failed"
+        assert entries["s"]["state"] == "timeout"
         assert "timed out after 1" in (entries["s"]["error"] or "")
         state = json.loads((tmp_path / "out" / ".catgen" / "state.json").read_text())["scenes"]
-        assert state["s"]["state"] == "render_failed"
+        assert state["s"]["state"] == "timeout"
         assert "timed out after 1" in state["s"]["error"]
         assert not marker.exists(), "the slow pbrt must have been killed"
     finally:
@@ -576,6 +597,73 @@ def test_resume_replays_only_failed_scenes(tmp_path: Path) -> None:
     state_after = json.loads(state_file.read_text())["scenes"]
     assert state_after["s3"]["state"] == "ok"
     assert all(st["state"] == "ok" for st in state_after.values())
+
+
+def test_crash_mid_run_resumes_from_incremental_state(tmp_path: Path) -> None:
+    """E04-REQ-02 failure: a driver killed mid-run leaves a resumable state file
+    recorded scene-by-scene; the re-run renders only the scenes not yet recorded ok."""
+    from catgen.driver import run_catalog
+
+    n = 10
+    pidfile, countfile = tmp_path / "live_pids", tmp_path / "observed.txt"
+    stub = _counting_stub(tmp_path, pidfile, countfile, hold_s=1.0)
+    pipeline = _write_pipeline(tmp_path, str(stub))
+    catalog = _write_catalog(
+        tmp_path,
+        "ten.yaml",
+        {f"s{i}": {"family": "tunnel", "args": ["--view", "outside_in"]} for i in range(n)},
+    )
+    env = {**ENV, "PYTHONPATH": os.pathsep.join([str(REPO / "tools"), str(REPO)])}
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "tools.catgen",
+            str(catalog),
+            "--out-root",
+            str(tmp_path / "out"),
+            "--pipeline",
+            str(pipeline),
+            "--batch",
+            "2",
+        ],
+        env=env,
+        cwd=str(REPO),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    state_file = tmp_path / "out" / ".catgen" / "state.json"
+    deadline = time.time() + 120
+    while time.time() < deadline:
+        if state_file.is_file():
+            try:
+                if len(json.loads(state_file.read_text())["scenes"]) >= 2:
+                    break
+            except (OSError, json.JSONDecodeError):
+                pass
+        if proc.poll() is not None:
+            break
+        time.sleep(0.05)
+    else:
+        pytest.fail("state file never reached 2 recorded scenes")
+    proc.kill()
+    proc.wait(timeout=30)
+
+    calls = tmp_path / "pbrt_calls.log"
+    calls.write_text("")
+    logging_pbrt = tmp_path / "logging_pbrt"
+    logging_pbrt.write_text(f'#!/bin/sh\necho "$1" >> {calls!s}\nexit 0\n')
+    logging_pbrt.chmod(0o755)
+    pipeline2 = _write_pipeline(tmp_path / "resume", str(logging_pbrt))
+    manifest = run_catalog(catalog, tmp_path / "out", pipeline_cfg=pipeline2)
+    assert manifest is not None
+    assert all(e["state"] == "ok" for e in manifest["entries"].values())
+    state_after = json.loads(state_file.read_text())["scenes"]
+    assert set(state_after) == {f"s{i}" for i in range(n)}
+    assert all(st["state"] == "ok" for st in state_after.values())
+    re_rendered = {Path(line).parent.name for line in calls.read_text().splitlines()}
+    assert re_rendered < {f"s{i}" for i in range(n)}, "resume must skip at least the recorded-ok scenes"
 
 
 # ── E03-REQ-01/02/03/04: per-scene sidecars, append-only manifest ──

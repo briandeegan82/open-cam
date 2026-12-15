@@ -26,6 +26,7 @@ pbrt_sha). The manifest is run-keyed append-only (see catgen.manifest).
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -273,6 +274,7 @@ def _run_sequential(
         entries[name] = _run_entry(
             name, family, entry_args, out_root, repo, pbrt, pbrt_args, samples, builder_arg, timeout=timeout
         )
+        _save_state(out_root, entries)
     return entries
 
 
@@ -348,6 +350,7 @@ def _run_batched(
         for future in as_completed(futures):
             res = future.result()
             entries[res.name] = res
+            _save_state(out_root, entries)
     return entries
 
 
@@ -363,23 +366,36 @@ def _load_state(out_root: Path) -> dict:
     return data.get("scenes") or {}
 
 
+_STATE_LOCK = threading.Lock()
+
+
 def _save_state(out_root: Path, entries: dict) -> None:
-    """Record every scene's state/duration/failure reason in <out-root>/.catgen/state.json."""
+    """Record every scene's state/duration/failure reason in <out-root>/.catgen/state.json.
+
+    Lock-serialized so concurrent batched saves never interleave partial writes.
+    """
     path = Path(out_root) / STATE_DIRNAME / "state.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = {
         "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "scenes": {name: r.as_dict() for name, r in entries.items()},
     }
-    path.write_text(json.dumps(doc, indent=2) + "\n")
+    tmp = path.with_suffix(".json.tmp")
+    with _STATE_LOCK:
+        tmp.write_text(json.dumps(doc, indent=2) + "\n")
+        os.replace(tmp, path)
 
 
 def _run_tracked(argv: list[str], timeout: float, cwd: Path | None = None) -> subprocess.CompletedProcess:
-    """subprocess.run with a timeout; a timeout kill surfaces as a failed completed result."""
+    """subprocess.run with a timeout; a timeout kill surfaces as a failed completed result
+    flagged ``timed_out`` (so the caller can record the distinct "timeout" state)."""
     try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, cwd=str(cwd) if cwd else None)
+        cp = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, cwd=str(cwd) if cwd else None)
+        cp.timed_out = False
     except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(argv, returncode=-1, stdout="", stderr=f"timed out after {timeout}s")
+        cp = subprocess.CompletedProcess(argv, returncode=-1, stdout="", stderr=f"timed out after {timeout}s")
+        cp.timed_out = True
+    return cp
 
 
 def _failure_reason(cp: subprocess.CompletedProcess, fallback: str) -> str:
@@ -446,7 +462,7 @@ def _run_entry(
     cp = _run_tracked(argv, timeout, cwd=repo)
     res.returncode = cp.returncode
     if cp.returncode != 0:
-        res.state = "build_failed"
+        res.state = "timeout" if getattr(cp, "timed_out", False) else "build_failed"
         res.duration_s = round(time.time() - t0, 3)
         res.error = _failure_reason(cp, f"builder exited {cp.returncode}: {' '.join(argv[:2])}")
         return res
@@ -460,15 +476,17 @@ def _run_entry(
     res.scene_files = [str(p) for p in scene_files]
 
     render_cmds: list[list[str]] = []
+    timed_out = False
     try:
         for scene_file in scene_files:
             cmd = pbrt_argv(pbrt, pbrt_args, scene_file)
             render_cmds.append(cmd)
             proc = _run_tracked(cmd, timeout)
             if proc.returncode != 0:
+                timed_out = getattr(proc, "timed_out", False)
                 raise RuntimeError(_failure_reason(proc, f"pbrt exited {proc.returncode} rendering {scene_file.name}"))
     except RuntimeError as exc:
-        res.state = "render_failed"
+        res.state = "timeout" if timed_out else "render_failed"
         res.render_cmd = render_cmds[0] if render_cmds else None
         res.duration_s = round(time.time() - t0, 3)
         res.error = str(exc)
