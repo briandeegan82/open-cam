@@ -1,0 +1,33 @@
+schema_version: 1
+
+scenes:
+  random_seed_12752:
+    family: highway
+    args: ["--seed", "12752"]
+  random_seed_49784:
+    family: highway
+    args: ["--seed", "49784"]
+  random_seed_54573:
+    family: highway
+    args: ["--seed", "54573"]
+  random_seed_89475:
+    family: highway
+    args: ["--seed", "89475"]
+  random_seed_86886:
+    family: highway
+    args: ["--seed", "86886"]
+  random_seed_33872:
+    family: highway
+    args: ["--seed", "33872"]
+  random_seed_3818:
+    family: highway
+    args: ["--seed", "3818"]
+  random_seed_44427:
+    family: highway
+    args: ["--seed", "44427"]
+  random_seed_72930:
+    family: highway
+    args: ["--seed", "72930"]
+  random_seed_48201:
+    family: highway
+    args: ["--seed", "48201"]
