@@ -1,7 +1,7 @@
 ---
 title: '{title}'
 type: feature # feature | bugfix | refactor | chore
-ticket: '' # the entry id from the ticket tree, or the story file's stem when the entry has no id; empty outside it
+ticket: '' # the entry id from the ticket tree, EXACTLY as find's `id` reports it (e.g. 1) — NEVER the story file's stem, never the ref; the stem form is rejected by orchestrators. Empty only when the ticket came from outside a ticket tree.
 created: '{date}'
 status: draft # draft | ready-for-dev | in-progress | in-review | built | done | blocked | dropped
 baseline_revision: '' # the commit the work starts from, set before any code change

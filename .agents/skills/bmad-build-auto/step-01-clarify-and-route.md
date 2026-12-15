@@ -39,7 +39,7 @@ Do not re-read `sources:` (the ticket already distills them). Read the `Referenc
 Never write to a ticket file, and never run `pull`; only HALT runs `mark`. The one exception: when this build leaves something a later ticket of the same epic must act on, add one line naming it with `uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" note <find's folder> <entry id> "<note>"`, and record it in `## Implementation Notes`.
 
 - When the file at find's `plan` exists on disk, treat it as a plan file the invocation prompt pointed to and route it by its `status` (above).
-- Otherwise set `plan_file` to find's `plan`; the plan's frontmatter carries `ticket` set to find's `id`, or to the stem of find's `story_file` when `id` is null, never its `ref`. Continue to INSTRUCTIONS, skipping item 5.
+- Otherwise set `plan_file` to find's `plan`; the plan's frontmatter carries `ticket` set to find's `id` **exactly as reported** (e.g. `1`) — never the story file's stem, never the ref. The stem form is rejected by orchestrator verify gates and burns a dev attempt; do not use it even when the stem would be a valid id elsewhere. Continue to INSTRUCTIONS, skipping item 5.
 
 ## INSTRUCTIONS
 

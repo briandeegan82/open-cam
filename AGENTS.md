@@ -1,5 +1,5 @@
 <!-- bmad:context -->
-<!-- Verified 2026-12-11 against b26dfc3. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
+<!-- Verified 2026-12-15 against 22e9d9e. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
 ## open-cam
 
@@ -36,5 +36,6 @@ Physically motivated camera simulation pipeline. Python tools (tools/, gui/) orc
 
 - PBRT binary must be built before render tests; pbrt stage tests skip silently unless the binary exists (or OPENCAM_REQUIRE_PBRT=1 forces failure).
 - After pulling patches, re-run `tools/build_pbrt.sh` to rebuild — stale binaries produce incorrect renders and agents miss the patch dependency.
+- A bmad-build(-auto) plan's frontmatter `ticket:` must be the ticket tree's entry id exactly as `tickets.py find` reports it (e.g. `1`) — never the story file's stem, never the ref. The stem form fails bmad-loop's verify gate ("names ticket ... expected ..."), burning a dev attempt and deferring the story.
 
 <!-- /bmad:context -->
