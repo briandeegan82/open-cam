@@ -413,7 +413,9 @@ def test_dry_run_invalid_catalog_still_aborts(tmp_path: Path) -> None:
     cp = _run_catgen(bad, tmp_path / "out", "--dry-run")
     assert cp.returncode != 0
     assert "unknown_fam" in cp.stdout + cp.stderr
-    assert not (tmp_path / "out").exists()
+    assert not (tmp_path / "out" / "highway").exists(), "a validation abort writes no scene output"
+    doc = json.loads((tmp_path / "out" / "manifest.json").read_text())
+    assert doc["validation_errors"], doc
 
 
 def _counting_stub(tmp_path: Path, pidfile: Path, countfile: Path, hold_s: float = 0.5) -> Path:
@@ -574,6 +576,8 @@ def test_resume_replays_only_failed_scenes(tmp_path: Path) -> None:
     state_after = json.loads(state_file.read_text())["scenes"]
     assert state_after["s3"]["state"] == "ok"
     assert all(st["state"] == "ok" for st in state_after.values())
+
+
 # ── E03-REQ-01/02/03/04: per-scene sidecars, append-only manifest ──
 
 
