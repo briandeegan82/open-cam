@@ -1,0 +1,33 @@
+schema_version: 1
+
+scenes:
+  urban_random_seed_12752:
+    family: urban
+    args: ["--seed", "12752"]
+  urban_random_seed_49784:
+    family: urban
+    args: ["--seed", "49784"]
+  urban_random_seed_54573:
+    family: urban
+    args: ["--seed", "54573"]
+  urban_random_seed_89475:
+    family: urban
+    args: ["--seed", "89475"]
+  urban_random_seed_86886:
+    family: urban
+    args: ["--seed", "86886"]
+  urban_random_seed_33872:
+    family: urban
+    args: ["--seed", "33872"]
+  urban_random_seed_3818:
+    family: urban
+    args: ["--seed", "3818"]
+  urban_random_seed_44427:
+    family: urban
+    args: ["--seed", "44427"]
+  urban_random_seed_72930:
+    family: urban
+    args: ["--seed", "72930"]
+  urban_random_seed_48201:
+    family: urban
+    args: ["--seed", "48201"]
