@@ -18,7 +18,15 @@ resolve; the tests set env explicitly for this reason.
 
 from __future__ import annotations
 
-from catgen.driver import EntryResult, run_catalog
-from catgen.manifest import build_manifest, write_manifest
+from catgen.driver import EntryResult, record_failure_manifest, run_catalog
+from catgen.manifest import build_manifest, build_validation_failure_manifest, merge_prior_runs, write_manifest
 
-__all__ = ["EntryResult", "build_manifest", "run_catalog", "write_manifest"]
+__all__ = [
+    "EntryResult",
+    "build_manifest",
+    "build_validation_failure_manifest",
+    "merge_prior_runs",
+    "record_failure_manifest",
+    "run_catalog",
+    "write_manifest",
+]

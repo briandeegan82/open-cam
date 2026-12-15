@@ -16,6 +16,11 @@ at batch<=1); ``timeout=`` seconds kills a runaway subprocess and records the re
 a ``<out-root>/.catgen/state.json`` resume file records per-scene state/duration/
 failure reason so a re-run replays only the failed scenes (``resume=False`` to ignore
 it for a full re-render).
+Per-scene sidecars (E03): beside each moved film EXR the driver writes
+``<exr-stem>_header.json`` (the serialized EXR header; an {"error": ...} doc when
+the OpenEXR bindings are missing or the file is unreadable — never a crash), and
+ONE per scene entry ``<scene-name>_scene_info.json`` (builder_version, flags,
+pbrt_sha). The manifest is run-keyed append-only (see catgen.manifest).
 """
 
 from __future__ import annotations
@@ -28,12 +33,17 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 from scene_catalog import FAMILY_BUILDERS, duplicate_expanded_names, expand_scenes, validate_catalog
 
-from catgen.manifest import build_manifest, write_manifest
+from catgen.manifest import (
+    build_manifest,
+    build_validation_failure_manifest,
+    write_manifest,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -57,6 +67,8 @@ class EntryResult:
     render_cmd: list[str] | None = None
     scene_files: list[str] | None = None
     exrs: list[str] | None = None
+    header_jsons: list[str] = field(default_factory=list)
+    scene_info_json: str | None = None
     duration_s: float | None = None
     returncode: int | None = None
     error: str | None = None
@@ -68,6 +80,8 @@ class EntryResult:
             "render_cmd": self.render_cmd,
             "scene_files": self.scene_files,
             "exrs": self.exrs,
+            "header_jsons": self.header_jsons,
+            "scene_info_json": self.scene_info_json,
             "duration_s": self.duration_s,
             "state": self.state,
             "returncode": self.returncode,
@@ -143,11 +157,14 @@ def run_catalog(
     if errors:
         for err in errors:
             print(err, file=sys.stderr)
+        record_failure_manifest(catalog, out_root, _pipeline_path(pipeline_cfg, repo), errors)
         raise SystemExit(f"error: catalog validation failed ({len(errors)} problem(s)): {catalog}")
     duplicates = duplicate_expanded_names(data)
     if duplicates:
         for d in duplicates:
             print(f"error: duplicate expanded scene name: '{d}'", file=sys.stderr)
+        errors = [f"error: duplicate expanded scene name: '{d}'" for d in duplicates]
+        record_failure_manifest(catalog, out_root, _pipeline_path(pipeline_cfg, repo), errors)
         raise SystemExit(f"error: duplicate expanded scene names: {catalog}")
 
     pipeline = _load_pipeline(pipeline_cfg, repo)
@@ -385,6 +402,22 @@ def _pipeline_path(pipeline_cfg: Path | None, repo: Path) -> Path:
     return Path(pipeline_cfg) if pipeline_cfg else repo / "config" / "pipeline.yaml"
 
 
+def record_failure_manifest(
+    catalog: Path,
+    out_root: Path,
+    pipeline: Path | None,
+    errors: list[str],
+) -> Path:
+    """Record a validation/duplicate abort in ``<out-root>/manifest.json`` before aborting.
+
+    The failure doc keeps the flat run shape with a top-level ``validation_errors``
+    list (the validate_catalog error strings verbatim); no scene entries are
+    synthesised. Written through the same append-only merge as a successful run.
+    """
+    doc = build_validation_failure_manifest(Path(catalog), Path(out_root), pipeline, errors)
+    return write_manifest(out_root, doc)
+
+
 def _run_entry(
     name: str,
     family: str,
@@ -444,12 +477,198 @@ def _run_entry(
 
     # The builders write the film to a repo-relative out/ path fixed inside the
     # builder; move exactly the films this run expects into the per-scene dir.
-    res.exrs = [str(p) for p in _move_films(family, argv, res.name, out_dir, repo)]
+    moved_exrs = _move_films(family, argv, res.name, out_dir, repo)
+    res.exrs = [str(p) for p in moved_exrs]
+    res.header_jsons = [str(_write_header_sidecar(p, out_dir)) for p in moved_exrs]
+    res.scene_info_json = str(_write_scene_info(out_dir, res.name, family, argv, repo))
     if render_cmds:
         res.render_cmd = render_cmds[-1]
     res.state = "ok"
     res.duration_s = round(time.time() - t0, 3)
     return res
+
+
+def _exr_header_doc(path: Path) -> dict:
+    """Serialize an EXR file's header to a JSON-safe dict.
+
+    On missing OpenEXR bindings or an unreadable file return ``{"error": "..."}``
+    — metadata writing never crashes a run that already rendered.
+    """
+    try:
+        import OpenEXR
+    except ImportError as exc:
+        return {"error": f"OpenEXR bindings unavailable: {exc}"}
+    try:
+        with OpenEXR.File(str(path), header_only=True) as f:
+            hdr = f.header()
+            doc = {
+                "compression": _hdr_value(hdr, "compression"),
+                "lineOrder": _hdr_value(hdr, "lineOrder"),
+                "dataWindow": _hdr_value(hdr, "dataWindow"),
+                "displayWindow": _hdr_value(hdr, "displayWindow"),
+                "pixelAspectRatio": _hdr_value(hdr, "pixelAspectRatio"),
+                "channels": {},
+            }
+            pixel_types = _pixel_type_names(path)
+            for ch in _channel_records(hdr.get("channels")):
+                ch["pixelType"] = pixel_types.get(ch["name"], ch["pixelType"])
+                doc["channels"][ch["name"]] = {
+                    "pixelType": ch["pixelType"],
+                    "xSampling": ch["xSampling"],
+                    "ySampling": ch["ySampling"],
+                }
+        return doc
+    except Exception as exc:
+        return {"error": f"unreadable EXR {path}: {exc}"}
+
+
+def _pixel_type_names(path: Path) -> dict:
+    """Channel name → pixelType name (UINT/HALF/FLOAT), derived from the decoded pixel dtype.
+
+    The OpenEXR >= 3.x ``Channel.type`` binding raises on header-only reads, so the
+    type is recovered from the pixel array dtype of a full read; {} on any failure.
+    """
+    try:
+        import OpenEXR
+
+        with OpenEXR.File(str(path), separate_channels=True) as f:
+            chans = f.channels()
+            out: dict = {}
+            for key, ch in dict(chans).items():
+                arr = getattr(ch, "pixels", None)
+                dtype = getattr(arr, "dtype", None)
+                kind = getattr(dtype, "kind", None)
+                itemsize = getattr(dtype, "itemsize", None)
+                name = getattr(ch, "name", None) or key
+                if kind == "u":
+                    out[name] = "UINT"
+                elif kind == "f" and itemsize == 4:
+                    out[name] = "FLOAT"
+                elif kind == "f":
+                    out[name] = "HALF"
+            return out
+    except Exception:
+        return {}
+
+
+def _hdr_value(hdr, key):
+    """JSON-safe value of a header attribute (enums → name, boxes/arrays → list)."""
+    val = hdr.get(key) if isinstance(hdr, dict) else None
+    return _json_safe(val)
+
+
+def _json_safe(val):
+    if val is None or isinstance(val, (str, bool, int, float)):
+        return val
+    name = getattr(val, "name", None)
+    if name is not None:
+        return name
+    if isinstance(val, dict):
+        return {str(k): _json_safe(v) for k, v in val.items()}
+    if isinstance(val, (list, tuple)):
+        return [_json_safe(v) for v in val]
+    try:
+        import numpy as np
+
+        if isinstance(val, np.ndarray):
+            return [_json_safe(v) for v in val.tolist()]
+    except ImportError:
+        pass
+    return str(val)
+
+
+def _channel_records(channels) -> list:
+    """Normalise OpenEXR channel listings to dicts with name/xSampling/ySampling.
+
+    The >=3.x API hands back a list of ``OpenEXR.Channel``; the legacy
+    Imath-style header uses ``{name: Channel}`` dicts.
+    """
+    records = []
+    if not channels:
+        return records
+    if hasattr(channels, "items"):
+        items: list = [(k, v) for k, v in channels.items()]
+    else:
+        items = [(None, c) for c in channels]
+    for name, ch in items:
+        rec = {"name": getattr(ch, "name", None) or name or str(ch)}
+        for attr in ("xSampling", "ySampling"):
+            val = getattr(ch, attr, None)
+            rec[attr] = int(val) if isinstance(val, int) else None
+        rec["pixelType"] = _enum_name(ch, "type")  # header-only binding is unreliable; see _pixel_type_names
+        records.append(rec)
+    return records
+
+
+def _enum_name(obj, attr: str):
+    """Name of an OpenEXR enum-ish member ('type') whether stored as value or callable."""
+    val = getattr(obj, attr, None)
+    if callable(val):
+        try:
+            val = val()
+        except Exception:
+            return None
+    name = getattr(val, "name", None)
+    if name is not None:
+        return name
+    return str(val) if val is not None else None
+
+
+def _write_header_sidecar(exr: Path, scene_dir: Path) -> Path:
+    """Write ``<exr-stem>_header.json`` beside the film; never raises."""
+    dst = Path(scene_dir) / f"{exr.stem}_header.json"
+    doc = _exr_header_doc(exr)
+    dst.write_text(json.dumps(doc, indent=2) + "\n")
+    return dst
+
+
+def _builder_version(family: str, repo: Path) -> str:
+    """Source revision of the family builder: HEAD of its file in the repo, else "unknown"."""
+    builder_rel = FAMILY_BUILDERS.get(family)
+    if not builder_rel:
+        return "unknown"
+    try:
+        cp = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", f"HEAD:{builder_rel}"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        if cp.returncode == 0 and cp.stdout.strip():
+            return cp.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "unknown"
+
+
+def _pbrt_sha(repo: Path) -> str:
+    """HEAD of the pbrt-v4 submodule, else "unknown"."""
+    try:
+        cp = subprocess.run(
+            ["git", "-C", str(repo / "third_party" / "pbrt-v4"), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        if cp.returncode == 0 and cp.stdout.strip():
+            return cp.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "unknown"
+
+
+def _write_scene_info(scene_dir: Path, name: str, family: str, entry_argv: list[str], repo: Path) -> Path:
+    """Write ONE ``<scene-name>_scene_info.json`` per scene entry: builder_version, flags, pbrt_sha."""
+    doc = {
+        "builder_version": _builder_version(family, repo),
+        "flags": [str(a) for a in entry_argv],
+        "pbrt_sha": _pbrt_sha(repo),
+    }
+    dst = Path(scene_dir) / f"{name}_scene_info.json"
+    dst.write_text(json.dumps(doc, indent=2) + "\n")
+    return dst
 
 
 def _move_films(family: str, argv: list[str], name: str, out_dir: Path, repo: Path) -> list[Path]:

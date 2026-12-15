@@ -3,8 +3,9 @@
 Skipped when the pbrt binary is missing (set ``OPENCAM_PBRT`` to override the path, or
 ``OPENCAM_REQUIRE_PBRT=1`` to fail instead of skipping, as CI does). Low-sample,
 small-resolution render of a fixture catalog built inside the test: every expanded
-entry must end up under <out-root>/<family>/<scene>/ with the scene .pbrt and a
-complete (non-empty, openable) EXR film, and the manifest must record durations.
+entry must end up under <out-root>/<family>/<scene>/ with the scene .pbrt, a
+complete (non-empty, openable) EXR film, the E03 sidecars (``<exr-stem>_header.json``
+and ``<scene>_scene_info.json``), and the manifest must record durations.
 """
 
 from __future__ import annotations
@@ -96,7 +97,8 @@ class TestCatgenPbrtEndToEnd(unittest.TestCase):
             self.assertTrue(all(Path(p).is_file() for p in e["scene_files"]))
 
     def test_scene_dirs_hold_scene_file_and_openable_exr(self) -> None:
-        """E02-REQ-03: <out-root>/<family>/<scene>/ holds the scene file and a complete EXR."""
+        """E02-REQ-03/E03-REQ-01: <out-root>/<family>/<scene>/ holds the scene file, a complete
+        EXR and the E03 sidecars (``<exr-stem>_header.json``, ``<scene>_scene_info.json``)."""
         from exr_multispectral import read_separate_exr_channels
 
         expected_scenes = {"hw_day": 1, "tun_both": 2}  # tunnel --view both: two pbrt scenes
@@ -114,6 +116,17 @@ class TestCatgenPbrtEndToEnd(unittest.TestCase):
                     self.assertEqual(path.parent, self.out_root / e["family"] / name, str(path))
                     channels = read_separate_exr_channels(path)
                     self.assertTrue(channels, f"exr {path} opened with no channels")
+                    header = path.with_name(f"{path.stem}_header.json")
+                    self.assertIn(str(header), e["header_jsons"], f"scene '{name}' missing header sidecar")
+                    doc = json.loads(header.read_text())
+                    self.assertNotIn("error", doc, str(header))
+                    self.assertIn("dataWindow", doc)
+                    self.assertIn("channels", doc)
+                info = Path(e["scene_info_json"])
+                self.assertTrue(info.is_file(), str(info))
+                self.assertEqual(info.parent, self.out_root / e["family"] / name)
+                doc = json.loads(info.read_text())
+                self.assertTrue({"builder_version", "flags", "pbrt_sha"} <= set(doc))
 
 
 if __name__ == "__main__":
