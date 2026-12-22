@@ -67,6 +67,13 @@ Patches:
   so Le(w) = scale * sum_k B_k(w) L_k(lambda). "float illuminance" still sets the
   upper-hemisphere illuminance. Used by the spectral highway sky (--sky hosek,
   --sky-spectrum daylight; docs/HIGHWAY_SCENES.md). RGB maps are unaffected.
+- pbrt-v4-upper-hemisphere-illuminance.patch: "float illuminance" on an image "infinite" light
+  (RGB or spectral-basis map) now gives that illuminance. Stock pbrt weights the pixels by
+  2 Pi / N although the equal-area map covers the whole sphere (4 Pi / N), so image skies came
+  out twice as bright as asked. It also applied the R, G, B luminance weights to EXR channels
+  stored as B, G, R (blue skies too dim, by 9 % for kloofendal_43d_clear). Daytime,
+  dusk and twilight scenes rendered before this patch have about 1.8-2x the sky light stated in
+  their manifest; sun, lamps and uniform skies are unaffected. Test: tests/test_pbrt_sky_illuminance.py.
 
 To work on a patch: edit the sources in third_party/pbrt-v4, rebuild, then refresh the
 patch with `git -C third_party/pbrt-v4 diff > third_party/patches/<name>.patch` and

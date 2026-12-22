@@ -1,0 +1,31 @@
+--- a/src/pbrt/lights.cpp
++++ b/src/pbrt/lights.cpp
+@@ -1822,7 +1822,9 @@
+                                 CosTheta(w);
+                     }
+                 }
+-                illuminance *= 2 * Pi / (image.Resolution().x * image.Resolution().y);
++                // open-cam: the equal-area map covers the whole sphere, 4 Pi / N sr per pixel;
++                // stock pbrt used 2 Pi / N, twice the light asked for.
++                illuminance *= 4 * Pi / (image.Resolution().x * image.Resolution().y);
+                 scale *= E_v / illuminance;
+             }
+             light = alloc.new_object<ImageInfiniteLight>(renderFromLight,
+@@ -1911,12 +1913,15 @@
+                         if (w.z <= 0)
+                             continue;
+ 
+-                        ImageChannelValues values = image.GetChannels({x, y});
++                        // open-cam: R, G, B by name; EXR files store the channels as B, G, R.
++                        ImageChannelValues values = image.GetChannels({x, y}, channelDesc);
+                         for (int c = 0; c < 3; ++c)
+                             illuminance += values[c] * lum[c] * CosTheta(w);
+                     }
+                 }
+-                illuminance *= 2 * Pi / (image.Resolution().x * image.Resolution().y);
++                // open-cam: the equal-area map covers the whole sphere, 4 Pi / N sr per pixel;
++                // stock pbrt used 2 Pi / N, twice the light asked for.
++                illuminance *= 4 * Pi / (image.Resolution().x * image.Resolution().y);
+ 
+                 // scaling factor is just the ratio of the target
+                 // illuminance and the illuminance of the map multiplied by

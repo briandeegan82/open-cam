@@ -168,10 +168,12 @@ Daylight coming in through the portals adds to both. In 960 x 640, 256 spp RGB r
 scene, the measured road luminance is 1.39x the design value in the threshold ROI and 1.13x in the
 exit-zone ROI; with `direct` it is 1.51x and 1.26x. So the solve removes the interreflected part, and
 what is left near the portals is mostly daylight. With `direct`, the small renders used by the pbrt
-test measured about 1.2-1.4x in the interior zone. The exterior road is about 1.15x the
-prediction, because of light reflected from the headwall and hill. The test accepts 0.9x to 1.8x
-of the prediction and +-4.5 dB on the bright/dark ratio. For radiance cameras (pinhole/thinlens)
-the EXR luminance is in cd/m^2.
+test measured about 1.2-1.4x in the interior zone. The exterior road is about 1.05x the
+prediction seen from outside (light reflected from the headwall and hill) and about 0.85x seen from
+inside, where the measured strip includes road shaded by the portal. (Before the sky illuminance patch,
+`pbrt-v4-upper-hemisphere-illuminance.patch`, the sky was about twice too bright and both read higher.)
+The test accepts 0.9x (0.8x for `exit_road`) to 1.8x of the prediction and +-4.5 dB on the bright/dark
+ratio. For radiance cameras (pinhole/thinlens) the EXR luminance is in cd/m^2.
 
 ## Manifests
 
