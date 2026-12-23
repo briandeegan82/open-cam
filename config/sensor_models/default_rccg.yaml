@@ -2,7 +2,7 @@
 schema_version: 1
 sensor:
   quantum_efficiency:
-    green_csv: spectra/QE/nir/QE_cyan_noircf.csv
+    green_csv: spectra/QE/nir/QE_mono_noircf.csv  # clear (C): unfiltered QE, as in cfa_mosaic.DEFAULT_CHANNEL_QE
     blue_csv: spectra/QE/nir/QE_green_noircf.csv
 source:
   qe_variant: default_rccg

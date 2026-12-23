@@ -14,7 +14,7 @@ lens:
 sensor:
   quantum_efficiency:
     red_csv: spectra/QE/nir/QE_red_noircf.csv
-    green_csv: spectra/QE/nir/QE_cyan_noircf.csv
+    green_csv: spectra/QE/nir/QE_mono_noircf.csv  # clear (C): unfiltered QE, as in cfa_mosaic.DEFAULT_CHANNEL_QE
     blue_csv: spectra/QE/nir/QE_green_noircf.csv
     ircf_csv: spectra/QE/ircf/QE_IRCF_hybrid.csv
     ircf_coating_csv: spectra/QE/ircf/QE_IRCF_hybrid_coating.csv

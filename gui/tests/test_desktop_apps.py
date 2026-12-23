@@ -125,7 +125,7 @@ def test_isp_cfa_scenarios_load_the_named_qe_curves(dpg_context):
     app = _built(IspApp)
     app._on_scenario_click(user_data="rccb")
     assert app.camera_recipe_id == "default_rccb"
-    assert app.qe_paths["green"].endswith(("QE_cyan.csv", "QE_cyan_noircf.csv"))
+    assert app.qe_paths["green"].endswith(("QE_mono.csv", "QE_mono_noircf.csv"))
     app._on_scenario_click(user_data="cmy")
     assert app.camera_recipe_id == "default_cmy"
     assert app.qe_paths["green"].endswith(("QE_magenta.csv", "QE_magenta_noircf.csv"))

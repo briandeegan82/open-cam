@@ -10,6 +10,8 @@ import apply_emva_noise  # noqa: E402  (synthetic_data puts tools/ on sys.path)
 import cfa_mosaic as cm
 import numpy as np
 import pytest
+from camera_model import load_camera_model
+from qe_curves import read_csv_curve
 from spectral_sensor_forward import build_spatial_transmission_map
 from synthetic_data import (
     QE_WAVELENGTHS_NM,
@@ -460,3 +462,16 @@ def test_malvar_on_a_non_bayer_layout_warns_and_uses_the_gradient_method():
     with pytest.warns(UserWarning, match="Bayer-only"):
         out = cm.demosaic(raw, lay, "malvar")
     np.testing.assert_array_equal(out, cm.demosaic_gradient(raw, lay))
+
+
+@pytest.mark.parametrize("name", ["default_rccb", "default_rccg", "default_hdr_dcg_rccb"])
+def test_clear_channel_proxy_is_the_unfiltered_qe(name):
+    """Tools that read quantum_efficiency.green_csv must get the clear pixel, not cyan."""
+    cfg = load_camera_model(REPO / "config" / "camera_recipes" / f"{name}.yaml")
+    qe = cfg["sensor"]["quantum_efficiency"]
+    lam = np.arange(380.0, 801.0, 5.0)
+    proxy = np.interp(lam, *read_csv_curve(REPO / qe["green_csv"]))
+    proxy = proxy * np.interp(lam, *read_csv_curve(REPO / qe["ircf_csv"]), left=0.0, right=0.0)
+    lay = cm.resolve_layout(cfg.get("bayer") or cfg["cfa"])
+    clear = cm.qe_stack_for_layout(REPO, lay, lam, ircf_csv=qe["ircf_csv"])[lay.channels.index("C")]
+    np.testing.assert_allclose(proxy, clear, atol=0.005)

@@ -177,14 +177,14 @@ SCENARIOS: dict[str, Scenario] = {
     ),
     "rccb": Scenario(
         id="rccb",
-        title="RCCB: cyan in place of a green",
+        title="RCCB: clear in place of green",
         teaching_point=(
-            "An RCCB array puts cyan where Bayer puts green. Near-IR leaks through more "
-            "easily, and the Luther error grows because cyan is a worse match to the eye's "
-            "V(lambda) than green is. The same 3x3 cannot save a worse spectral basis."
+            "An RCCB array puts clear, unfiltered pixels where Bayer puts green. They collect "
+            "more light, but clear overlaps red and blue, so the colour matrix has to subtract "
+            "large signals from each other. That amplifies noise."
         ),
         notes=(
-            "Compare the QE overlay and the Luther error against the D65 Bayer scenario. The green curve is now cyan."
+            "Compare the QE overlay and the CCM against the D65 Bayer scenario. The green curve is now the clear pixel."
         ),
         illuminant_id="D65",
         stages=ALL_STAGES,

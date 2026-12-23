@@ -78,7 +78,10 @@ Recipes using it: `default_rgbw`, `default_rgbw_4x4`, `default_rccb`, `default_r
 `default_rgb_noircf`, `default_rccc_noircf` (`config/camera_recipes/`). **Change**: the former
 RGB/QE-proxy versions of `default_rccb/ryycy/rccg/rggcy/cmy` are now true CFAs; the old proxy
 behaviour is available by setting `cfa.layout: null` and `cfa.demosaic: malvar` in the sensor
-model. Example: [`config/examples/cfa_custom_layout.yaml`](../config/examples/cfa_custom_layout.yaml).
+model. The proxies of `default_rccb`, `default_rccg` and `default_hdr_dcg_rccb` list the unfiltered
+`QE_mono_noircf.csv` for the clear channel. Until December 2026 they listed the cyan curve, so any
+tool that read `quantum_efficiency.green_csv` got 0.66 times the D65 electrons of a clear pixel;
+renders through `cfa.layout` were not affected. Example: [`config/examples/cfa_custom_layout.yaml`](../config/examples/cfa_custom_layout.yaml).
 
 ## NIR and no-IRCF
 

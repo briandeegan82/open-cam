@@ -5,7 +5,7 @@ schema_version: 1
 sensor:
   pixel_pitch_um: 3.0
   quantum_efficiency:
-    green_csv: spectra/QE/nir/QE_cyan_noircf.csv
+    green_csv: spectra/QE/nir/QE_mono_noircf.csv  # clear (C): unfiltered QE, as in cfa_mosaic.DEFAULT_CHANNEL_QE
 cfa:
   layout: RCCB
   demosaic: gradient

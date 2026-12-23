@@ -242,10 +242,11 @@ and therefore the achievable colour accuracy.
 
 ### Experiment H -- Alternative CFAs: RCCB and CMY (~8 min)
 
-1. Load **RCCB: cyan in place of a green**. The camera recipe dropdown should
-   show `default_rccb`, and the green QE curve on the spectra tab is now cyan.
-2. Compare the Luther error against the D65 Bayer scenario. A worse spectral
-   basis raises the floor on what any 3x3 can achieve.
+1. Load **RCCB: clear in place of green**. The camera recipe dropdown should
+   show `default_rccb`, and the green QE curve on the spectra tab is now the
+   unfiltered (clear) pixel.
+2. Compare the colour matrix against the D65 Bayer scenario. Clear overlaps red
+   and blue, so the matrix needs larger terms of opposite sign, which amplify noise.
 3. Load **CMY: complementary filters**. Every channel is now broad, so more
    photons arrive -- and the curves overlap more.
 4. Read delta-E. More light did not buy more colour accuracy, because the
